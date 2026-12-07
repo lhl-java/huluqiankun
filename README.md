@@ -34,7 +34,7 @@ python ./tools/build_cdn_bundles.py
 # 5. 一键编译并启动本地全栈服务端 (battle :19300 + lobby :19280 + ws_gateway :19290)
 pwsh ./tools/dev_stack.ps1
 
-# 6. 运行 8 步真机进程全栈 E2E 验证
+# 6. 运行 9 步真机进程全栈 E2E 验证（含 16 招技能/自由构筑/周常五行轮换/不可拆车队补位与 AI 灵偶补位）
 python ./tools/e2e_fullstack_test.py
 ```
 

@@ -149,7 +149,7 @@ def main() -> int:
         lobby_bin = os.path.join(tmp, "lobby.exe" if os.name == "nt" else "lobby")
         gw_bin = os.path.join(tmp, "gw.exe" if os.name == "nt" else "gw")
 
-        print("[E2E 0/8] Compiling server-battle, huli_lobby, huli_ws_gateway...")
+        print("[E2E 0/9] Compiling server-battle, huli_lobby, huli_ws_gateway...")
         subprocess.run(["go", "build", "-o", battle_bin, "./cmd/battle-server"], cwd=os.path.join(ROOT, "server-battle"), check=True)
         subprocess.run(["go", "build", "-o", lobby_bin, "./cmd/huli-lobby"], cwd=os.path.join(ROOT, "server-platform", "go", "huli_lobby"), check=True)
         subprocess.run(["go", "build", "-o", gw_bin, "."], cwd=os.path.join(ROOT, "server-platform", "go", "huli_ws_gateway"), check=True)
@@ -166,7 +166,7 @@ def main() -> int:
             # Step 1: CORS preflight via gateway
             st, hdrs, _ = http_json("OPTIONS", f"{gw_base}/api/shop/catalog")
             assert st == 204 and hdrs.get("Access-Control-Allow-Origin") == "*", f"CORS failed: {st} {hdrs}"
-            print("[E2E 1/8] PASS: Health & WebGL CORS preflight verified")
+            print("[E2E 1/9] PASS: Health & WebGL CORS preflight verified")
 
             # Step 2: Multi-platform login (WeChat MiniGame + Steam)
             st, _, alice = http_json("POST", f"{gw_base}/api/auth/login", {"playerId": "e2e_alice", "nickname": "小满道友", "platform": "wechat_minigame"})
@@ -175,14 +175,14 @@ def main() -> int:
             assert st == 200 and bob["platformTier"] == "pc_console"
             h_alice = {"Authorization": f"Bearer {alice['token']}"}
             h_bob = {"Authorization": f"Bearer {bob['token']}"}
-            print("[E2E 2/8] PASS: Multi-platform login (wechat_minigame + steam) & fair policy verified")
+            print("[E2E 2/9] PASS: Multi-platform login (wechat_minigame + steam) & fair policy verified")
 
             # Step 3: Versioned cloud save optimistic lock
             st, _, saved = http_json("PUT", f"{gw_base}/api/cloud-save", {"expectedVersion": alice["save"]["version"], "equippedSpiritId": "char_001"}, h_alice)
             assert st == 200 and saved["version"] == 2
             st, _, conflict = http_json("PUT", f"{gw_base}/api/cloud-save", {"expectedVersion": 1, "equippedSpiritId": "char_002"}, h_alice)
             assert st == 409 and conflict["serverVersion"] == 2
-            print("[E2E 3/8] PASS: Cloud save version conflict (409) verified")
+            print("[E2E 3/9] PASS: Cloud save version conflict (409) verified")
 
             # Step 4: Fair monetization & zero-P2W enforcement
             st, _, catalog = http_json("GET", f"{gw_base}/api/shop/catalog")
@@ -204,11 +204,22 @@ def main() -> int:
             assert st == 200
             st, _, _ = http_json("POST", f"{gw_base}/api/shop/purchase", {"itemId": "pass_spring_journey"}, h_bob)
             assert st == 200
-            print("[E2E 4/8] PASS: Fair monetization (0 P2W, ad-free skip, forced ad block, never-expiring pass) verified")
+            print("[E2E 4/9] PASS: Fair monetization (0 P2W, ad-free skip, forced ad block, never-expiring pass) verified")
 
-            # Step 5: 6-digit co-op room + shared visual theme propagation
-            st, _, room = http_json("POST", f"{gw_base}/api/rooms", {"regionId": "huliyun", "durationMinutes": 3, "affixes": ["swift_tide"], "spiritId": "char_001"}, h_alice)
-            assert st == 201 and len(room["roomCode"]) == 6
+            # Step 5: Free loadout + Weekly WuXing Rotation + 6-digit co-op room + shared visual theme propagation
+            st, _, rot = http_json("GET", f"{gw_base}/api/rotation/current")
+            assert st == 200 and rot["zeroPayToWin"] is True and rot["currentWeekly"]["id"].startswith("wuxing_")
+            assert len(rot["formations"]) == 5 and len(rot["openings"]) == 4 and len(rot["passives"]) == 8
+            st, _, bat_cat = http_json("GET", f"{gw_base}/api/catalog")
+            assert st == 200 and len(bat_cat["spirits"]) == 4 and len(bat_cat["spirits"][0]["skills"]) == 4
+            # Mutually exclusive passive group collision rejected (400), distinct group accepted (200)
+            st, _, _ = http_json("POST", f"{gw_base}/api/spirits/loadout", {"spiritId": "char_001", "openingSkillId": "open_mirror_copy", "passive1Id": "pas_break_edge", "passive2Id": "pas_breaker_wrath"}, h_alice)
+            assert st == 400
+            st, _, _ = http_json("POST", f"{gw_base}/api/spirits/loadout", {"spiritId": "char_001", "openingSkillId": "open_mirror_copy", "passive1Id": "pas_break_edge", "passive2Id": "pas_pursuit_vulnerable"}, h_alice)
+            assert st == 200
+
+            st, _, room = http_json("POST", f"{gw_base}/api/rooms", {"regionId": "huliyun", "durationMinutes": 3, "formationId": "huyi", "affixes": ["swift_tide"], "spiritId": "char_001"}, h_alice)
+            assert st == 201 and len(room["roomCode"]) == 6 and room["weeklyAffixId"] == rot["currentWeekly"]["id"] and room["formationId"] == "huyi"
             code = room["roomCode"]
             st, _, joined = http_json("POST", f"{gw_base}/api/rooms/{code}/join", {"spiritId": "char_003"}, h_bob)
             assert st == 200 and joined["sharedVisualTheme"] == "room_spring_fortune" and joined["visualCombatBonus"] == 0
@@ -216,7 +227,7 @@ def main() -> int:
             assert st == 200 and started["battleId"].startswith("bat_")
             st, _, bob_rt = http_json("POST", f"{gw_base}/api/rooms/{code}/reconnect-ticket", {}, h_bob)
             assert st == 200 and bob_rt["ticket"]
-            print(f"[E2E 5/8] PASS: 6-digit co-op room {code} started battle {started['battleId']} with shared room_spring_fortune")
+            print(f"[E2E 5/9] PASS: Loadout, Weekly WuXing ({room['weeklyAffixId']}), Formation (huyi) & room {code} started battle {started['battleId']}")
 
             # Step 6: Dual real WebSocket via huli_ws_gateway + Ping/Pong + Reconnect
             alice_path = started["battleWsUrl"].split(f"127.0.0.1:{gw_port}")[1]
@@ -226,6 +237,7 @@ def main() -> int:
 
             snap_a = ws_a.recv_json()
             assert snap_a["type"] == "snapshot" and snap_a["sharedVisualTheme"] == "room_spring_fortune" and snap_a["visualCombatBonus"] == 0
+            assert snap_a["weeklyAffixId"] == room["weeklyAffixId"] and snap_a["formationId"] == "huyi"
             ws_a.send_json({"type": "ping", "clientTime": 999001})
             got_pong = False
             for _ in range(15):
@@ -243,7 +255,7 @@ def main() -> int:
             snap_b = ws_b.recv_json()
             assert snap_b["type"] == "snapshot"
             ws_a.send_json({"type": "quick_signal", "signalCode": "focus_fire"})
-            print("[E2E 6/8] PASS: Dual RFC 6455 WebSocket via gateway, Ping/Pong, and ticket reconnect verified")
+            print("[E2E 6/9] PASS: Dual RFC 6455 WebSocket via gateway, Ping/Pong, and ticket reconnect verified")
 
             # Step 7: Play real co-op battle to victory (including Curio reroll + vote)
             rerolled = False
@@ -278,16 +290,16 @@ def main() -> int:
                 elif msg.get("tick", 0) != last_acted_tick:
                     if msg.get("activePlayerId") == "e2e_alice":
                         last_acted_tick = msg.get("tick", 0)
-                        ws_a.send_json({"type": "action", "action": "skill1"})
+                        ws_a.send_json({"type": "action", "action": "skill3" if bob_turns % 2 == 0 else "skill1"})
                     elif msg.get("activePlayerId") == "e2e_bob":
                         last_acted_tick = msg.get("tick", 0)
                         bob_turns += 1
-                        ws_b.send_json({"type": "action", "action": "skill2" if bob_turns % 3 == 1 else "skill1"})
+                        ws_b.send_json({"type": "action", "action": "skill3" if bob_turns % 3 == 1 else "skill2"})
 
             ws_a.close()
             ws_b.close()
             assert finished_snap is not None and finished_snap["result"] == "victory", f"Battle did not win: {finished_snap}"
-            print(f"[E2E 7/8] PASS: Co-op battle won (waves={finished_snap['wave']}, mvp={finished_snap['mvpPlayerId']})")
+            print(f"[E2E 7/9] PASS: Co-op battle won (waves={finished_snap['wave']}, mvp={finished_snap['mvpPlayerId']})")
 
             # Step 8: Wait briefly for async settlement callback -> verify cloud save, achievements & sequential pass claim
             settled = False
@@ -302,8 +314,22 @@ def main() -> int:
             assert "spring_shared_party" in bob_save["unlockedAchievements"]
             st, _, claimed = http_json("POST", f"{gw_base}/api/pass/claim", {"tier": 1}, h_bob)
             assert st == 200 and claimed["neverExpires"] is True and claimed["combatBonus"] == 0
-            print(f"[E2E 8/8] PASS: Settlement callback, achievements {bob_save['unlockedAchievements']}, and never-expiring Pass Tier 1 verified!")
-            print("=== ALL 8 FULL-STACK E2E CHECKS PASSED ===")
+            print(f"[E2E 8/9] PASS: Settlement callback, achievements {bob_save['unlockedAchievements']}, and never-expiring Pass Tier 1 verified!")
+
+            # Step 9: Live Matchmaking Backfill + One-Click AI Companion Fill -> real battle snapshot via WS!
+            st, _, mq = http_json("POST", f"{gw_base}/api/match/enqueue", {"regionId": "taoxi", "durationMinutes": 3, "formationId": "tianfu", "targetSize": 4, "spiritId": "char_002"}, h_alice)
+            assert st == 200 and mq["status"] == "searching" and mq["canFillAi"] is True
+            st, _, ai_launch = http_json("POST", f"{gw_base}/api/match/fill-ai", {"ticketId": mq["ticketId"]}, h_alice)
+            assert st == 200 and ai_launch["aiFilled"] is True and len(ai_launch["room"]["members"]) == 4
+            ai_ws_path = ai_launch["battleWsUrl"].split(f"127.0.0.1:{gw_port}")[1]
+            ws_ai = SimpleWSClient("127.0.0.1", gw_port, ai_ws_path)
+            ai_snap = ws_ai.recv_json()
+            ai_count = sum(1 for a in ai_snap["actors"] if a["side"] == "hero" and a["isAi"])
+            assert ai_snap["type"] == "snapshot" and ai_count == 3, f"expected 3 AI companions, got {ai_count}"
+            ws_ai.send_json({"type": "toggle_auto"})
+            ws_ai.close()
+            print("[E2E 9/9] PASS: Live matchmaking queue + complementary AI companion backfill + toggle_auto verified!")
+            print("=== ALL 9 FULL-STACK E2E CHECKS PASSED ===")
             return 0
         finally:
             for p in procs:
