@@ -1,0 +1,12 @@
+# Local runtime & transient artifacts
+.local/
+.work/
+*.log
+*.tmp
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+
+# Generated local CDN preview bundles (rebuilt via python ./tools/build_cdn_bundles.py)
+dist/
