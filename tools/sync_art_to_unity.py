@@ -49,6 +49,22 @@ def main() -> int:
         shutil.copy2(src, dst)
         copied += 1
 
+    # Sync animation.json metadata beside FX/animation atlases so Unity slices exact rects
+    anim_jsons = 0
+    for sub in ("delivery/launch-art/effects", "delivery/fx", "delivery/animations"):
+        abs_sub = os.path.join(ART_ROOT, sub)
+        if not os.path.isdir(abs_sub):
+            continue
+        for dp, _, fns in os.walk(abs_sub):
+            for fn in fns:
+                if fn == "animation.json":
+                    src = os.path.join(dp, fn)
+                    rel = os.path.relpath(src, ART_ROOT).replace("\\", "/")
+                    dst = os.path.join(UNITY_ART, rel)
+                    os.makedirs(os.path.dirname(dst), exist_ok=True)
+                    shutil.copy2(src, dst)
+                    anim_jsons += 1
+
     # Sync essential runtime placement & copy contracts into StreamingAssets/contracts
     contract_rels = [
         "delivery/launch-art/scene-placements.json",
@@ -68,7 +84,7 @@ def main() -> int:
     print(
         f"[sync_art_to_unity] OK: {len(manifest['files'])} formal runtime PNGs "
         f"({total_bytes / (1024 * 1024):.2f} MiB), copied={copied}, unchanged={skipped}, "
-        f"contracts={contracts_copied}"
+        f"anim_jsons={anim_jsons}, contracts={contracts_copied}"
     )
     return 0
 

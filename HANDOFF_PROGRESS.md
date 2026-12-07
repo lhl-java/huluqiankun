@@ -63,7 +63,7 @@ cd server-platform
 - `art/` (`lhl-java/huluqiankun-art`, Private, Git LFS 470 唯一对象覆盖 493 张无损 PNG)：`39067d0bd543e7bea803080638f2b30936e626c1`
 - `server-platform/` (`lhl-java/huluqiankun-server`, 零修改上游 `xuanming-server-mmo`)：`c41cc7bd688f8255bb311ad82e3b96e2d4cdbcb0`
 - `server-battle/` (`lhl-java/huluqiankun-battle-server`, 独立 Go 多人权威战斗服)：`6cb1b2c2a527015848794f5b7c1fa46122d7083b`
-- `client/` (`lhl-java/huluqiankun-client`, Unity 全平台客户端)：`e0adc163982e3dd6a97a6a69284d725edddcee22`
+- `client/` (`lhl-java/huluqiankun-client`, Unity 全平台客户端)：`53b2162cd0ea2bc55318d4943bbaca0003c79b00`
 
 - **Git LFS 美术瘦身**：从 `lhl-java/huli-qiankun-art@70d29f12`（1,650 PNG / 1,091.91 MiB）精炼保留 **493 张无损运行 PNG（238.28 MiB，逐文件 SHA-256 100% 核验通过）** + 121 份 JSON/MD 合同，瘦身 **78.18%** 并剔除历史 `.work/` 预览包袱；小游戏首包 **2.571 MiB (< 4 MiB)**，其余 235.71 MiB 拆分 5 个远端 CDN 分包。
 - **服务端全栈验证**：
@@ -71,4 +71,6 @@ cd server-platform
   - `server-platform`：`huli_lobby` + `huli_ws_gateway` 单元测试全过，**0 上游文件修改**。
   - 全栈 8 步真机 E2E (`python ./tools/e2e_fullstack_test.py`)：**8/8 全部通过**（CORS 预检、微信小游戏+Steam 多端登录、云存档 409 冲突检测、0 数值良心商业化/免广告跳过/拦截强制广告/永不过期通行证、6 位房号共享春节道场主题、双人真实 WS+Ping/Pong+断线重领票据重连、奇遇重随投票通关、战后回调与自动成就解锁）。
 - **Unity 客户端验证**：
-  - Unity 7000 批处理全量编译、导入 493 张正式运行图、切片 70 组角色动作图集与 22 组特效图集、生成 `Assets/Generated/HuliArtSpriteRegistry.asset` 与 `Assets/Scenes/HuliQiankunMain.unity`（含完整 UGUI `Canvas` + `EventSystem` + `StandaloneInputModule`）。
+  - Unity 7000 批处理全量编译、导入 493 张正式运行图、精切全部 70 组角色动作图集（**344 帧**）与全部 22 组特效图集（按 `animation.json` 精切 **396 帧**），绑定 6 秘境战区、庭院主背景、横版 Logo、6 角色立绘与 10 枚商城图标；生成 `Assets/Generated/HuliURPAsset.asset`、`Assets/Generated/HuliArtSpriteRegistry.asset` 与 `Assets/Scenes/HuliQiankunMain.unity`（含完整 UGUI `Canvas` + `EventSystem` + `StandaloneInputModule`）。
+  - 战场与界面精修：接入 [HuliVfxAndPopupLayer.cs](client/Assets/Scripts/Battle/HuliVfxAndPopupLayer.cs) 实现 22 组特效多帧实播、伤害/暴击/治疗/护盾飘字、暴击微震屏、角色头顶血条/护盾/ATB 条、快捷信号气泡、全队共享春节招财主题红灯笼/云雾循环特效（0 数值），以及角色立绘卡片、霓裳阁图标卡片与断线重连遮罩。
+  - 提供 Unity 菜单一键编译 Windows (`Builds/Windows/HuliQiankun.exe`) 与 WebGL (`Builds/WebGL`) 客户端，以及主控仓一键双开本地联机脚本 `pwsh ./tools/play_local_coop.ps1`。

@@ -38,8 +38,11 @@ pwsh ./tools/dev_stack.ps1
 python ./tools/e2e_fullstack_test.py
 ```
 
-## Unity 客户端打开步骤
+## Unity 客户端打开与本地双开联机步骤
 
-1. 用 Unity 打开 `client/` 目录（`HuliArtAssetPostprocessor` 自动完成角色脚点 Pivot `(0.5, 0.15625)`、640×640 图集切片、九宫格 Border 与 ASTC/WebGL 压缩导入）。
-2. 点击顶部菜单 **`葫里乾坤 / 1. 扫描 Assets/Art 并生成联机主场景`** 生成 `Assets/Scenes/HuliQiankunMain.unity`。
-3. 启动 `pwsh ./tools/dev_stack.ps1` 后点击 Play 即可体验完整联机大厅、多人回合战、联机奇遇与 0 数值霓裳阁。
+1. 用 Unity 打开 `client/` 目录（`HuliArtAssetPostprocessor` 自动完成角色脚点 Pivot `(0.5, 0.15625)`、640×640 动作图集 344 帧切片、22 组特效图集 396 帧精切、九宫格 Border 与 ASTC/WebGL 压缩导入）。
+2. 点击顶部菜单：
+   - **`葫里乾坤 / 1. 扫描 Assets/Art 并生成联机主场景`** 生成 `Assets/Scenes/HuliQiankunMain.unity`；
+   - **`葫里乾坤 / 2. 生成场景并编译 Windows 测试客户端`** 编译 `client/Builds/Windows/HuliQiankun.exe`；
+   - **`葫里乾坤 / 3. 生成场景并编译 WebGL 客户端`** 导出 `client/Builds/WebGL`。
+3. 编译出 Windows 客户端后，直接在主控仓运行 `pwsh ./tools/play_local_coop.ps1` 即可一键拉起本地全栈服务端并双开两个窗口体验 2 人联机开黑！
