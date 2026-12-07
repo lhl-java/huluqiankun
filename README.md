@@ -12,7 +12,7 @@
 | `.` | `lhl-java/huluqiankun` | Public | 主控仓：Submodule 指针、架构与商业化文档、同步/分包/启服/全栈 E2E/推送脚本 |
 | `art/` | `lhl-java/huluqiankun-art` | **Private** | **Git LFS 瘦身正式运行时美术源仓**（源自 `lhl-java/huli-qiankun-art@70d29f12` 391 项全过审终版；保留全部 493 张无损运行 PNG 含 68 组动作图集/22 组特效图集/6 战区/273 复用控件 + 121 份 JSON 合同，较原始交付瘦身 78.18%，运行画质零损失） |
 | `server-platform/` | `lhl-java/huluqiankun-server` | Public | 局外平台服（纯净跟踪 `luyuan-cpp/xuanming-server-mmo` 上游基线，**零修改上游文件**；独立新增 `go/huli_lobby`、`go/huli_ws_gateway`、`proto/huli/` 与 `tools/sync_upstream_bugfix.ps1`） |
-| `server-battle/` | `lhl-java/huluqiankun-battle-server` | Public | **全新独立 Go 1.24 零外部依赖多人权威战斗服**（WSS/HTTPS、1~4 人实时协作 ATB、4 仙灵、6 秘境、共享乾坤共鸣、波次联机奇遇重随/跳过、词缀/无尽试炼、4 格防刷屏信号、0 数值全队共享新春道场主题、防竞态重连与结算回调） |
+| `server-battle/` | `lhl-java/huluqiankun-battle-server` | Public | **全新独立 Go 1.24 零外部依赖多人权威战斗服**（WSS/HTTPS、1~5 人弹性实时协作 ATB、4 仙灵 16 招、6 秘境 5 友方站位、共享乾坤共鸣、波次联机奇遇重随/跳过、词缀/无尽试炼、4 格防刷屏信号、0 数值全队共享新春道场主题、防竞态重连与结算回调） |
 | `client/` | `lhl-java/huluqiankun-client` | Public | Unity 全平台跨端客户端（3 大运行时底座 + `IPlatformService` + 主机预留 + `EventSystem` 完整挂载 + `HuliWebSocket.jslib` 零裸 TCP + `< 4 MiB` 小游戏首包与 CDN 分包加载器） |
 
 ## 换电脑一键拉起与全栈联调（全部相对路径）

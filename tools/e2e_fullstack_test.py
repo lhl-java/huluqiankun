@@ -316,19 +316,21 @@ def main() -> int:
             assert st == 200 and claimed["neverExpires"] is True and claimed["combatBonus"] == 0
             print(f"[E2E 8/9] PASS: Settlement callback, achievements {bob_save['unlockedAchievements']}, and never-expiring Pass Tier 1 verified!")
 
-            # Step 9: Live Matchmaking Backfill + One-Click AI Companion Fill -> real battle snapshot via WS!
-            st, _, mq = http_json("POST", f"{gw_base}/api/match/enqueue", {"regionId": "taoxi", "durationMinutes": 3, "formationId": "tianfu", "targetSize": 4, "spiritId": "char_002"}, h_alice)
-            assert st == 200 and mq["status"] == "searching" and mq["canFillAi"] is True
+            # Step 9: Live Matchmaking Backfill + One-Click AI Companion Fill up to 5-player flexible cap -> real battle snapshot via WS!
+            st, _, mq = http_json("POST", f"{gw_base}/api/match/enqueue", {"regionId": "taoxi", "durationMinutes": 3, "formationId": "tianfu", "targetSize": 5, "spiritId": "char_002"}, h_alice)
+            assert st == 200 and mq["status"] == "searching" and mq["targetSize"] == 5 and mq["canFillAi"] is True
             st, _, ai_launch = http_json("POST", f"{gw_base}/api/match/fill-ai", {"ticketId": mq["ticketId"]}, h_alice)
-            assert st == 200 and ai_launch["aiFilled"] is True and len(ai_launch["room"]["members"]) == 4
+            assert st == 200 and ai_launch["aiFilled"] is True and len(ai_launch["room"]["members"]) == 5
             ai_ws_path = ai_launch["battleWsUrl"].split(f"127.0.0.1:{gw_port}")[1]
             ws_ai = SimpleWSClient("127.0.0.1", gw_port, ai_ws_path)
             ai_snap = ws_ai.recv_json()
-            ai_count = sum(1 for a in ai_snap["actors"] if a["side"] == "hero" and a["isAi"])
-            assert ai_snap["type"] == "snapshot" and ai_count == 3, f"expected 3 AI companions, got {ai_count}"
+            heroes_5 = [a for a in ai_snap["actors"] if a["side"] == "hero"]
+            ai_count = sum(1 for a in heroes_5 if a["isAi"])
+            hero_coords = {(round(a["posX"], 3), round(a["posY"], 3)) for a in heroes_5}
+            assert ai_snap["type"] == "snapshot" and len(heroes_5) == 5 and ai_count == 4 and len(hero_coords) == 5, f"expected 5 distinct hero slots (4 AI), got heroes={len(heroes_5)} ai={ai_count} coords={hero_coords}"
             ws_ai.send_json({"type": "toggle_auto"})
             ws_ai.close()
-            print("[E2E 9/9] PASS: Live matchmaking queue + complementary AI companion backfill + toggle_auto verified!")
+            print("[E2E 9/9] PASS: 1-5 flexible cap matchmaking + 5-hero non-overlapping AI backfill + toggle_auto verified!")
             print("=== ALL 9 FULL-STACK E2E CHECKS PASSED ===")
             return 0
         finally:

@@ -32,7 +32,7 @@ if (-not $ready) {
 }
 
 Write-Host "[2/2] 启动 $Clients 个本地联机客户端窗口..."
-$nicks = @("小满道友", "砚山道友", "桃枝道友", "铃溪道友")
+$nicks = @("小满道友", "砚山道友", "桃枝道友", "铃溪道友", "青葫道友")
 for ($i = 0; $i -lt $Clients; $i++) {
     $nick = $nicks[$i % $nicks.Length]
     $pidTag = "local_p$($i+1)"
