@@ -44,7 +44,7 @@ python ./tools/build_cdn_bundles.py
 # 5. 一键启动本地全栈服务端 (battle :19300 + lobby :19280 + ws_gateway :19290)
 pwsh ./tools/dev_stack.ps1
 
-# 6. 运行 9 步真机进程全栈 E2E 联调验证（含 16 招技能/自由构筑/周常五行轮换/不可拆车队补位与 AI 灵偶补位）
+# 6. 运行 10 步真机进程全栈 E2E 联调验证（含 V2 16 招/自由构筑/五行轮换/5 人弹性匹配 + V3 手记书架/1h试穿/缺口8.5折/请客礼炮/局内激励重随/试炼誓约约战卡）
 python ./tools/e2e_fullstack_test.py
 ```
 
@@ -61,9 +61,9 @@ cd server-platform
 
 ### 已推送远端提交 SHA（`lhl-java`）
 - `art/` (`lhl-java/huluqiankun-art`, Private, Git LFS 470 唯一对象覆盖 493 张无损 PNG)：`39067d0bd543e7bea803080638f2b30936e626c1`
-- `server-platform/` (`lhl-java/huluqiankun-server`, 零修改上游 `xuanming-server-mmo`)：`b17839945663ea22e03944e85f807161a349c30c`
-- `server-battle/` (`lhl-java/huluqiankun-battle-server`, 独立 Go 多人权威战斗服)：`53e615bf853bf9e1da5907628c1a1fefa283555f`
-- `client/` (`lhl-java/huluqiankun-client`, Unity 全平台客户端)：`bc035493f6f3952118cd596c000f80c605993c03`
+- `server-platform/` (`lhl-java/huluqiankun-server`, 零修改上游 `xuanming-server-mmo`)：`a50467fcf973674b2e85ec0da32a305a1e23561f`
+- `server-battle/` (`lhl-java/huluqiankun-battle-server`, 独立 Go 多人权威战斗服)：`341205bca7f40a05d02f071e84052117a042a733`
+- `client/` (`lhl-java/huluqiankun-client`, Unity 全平台客户端)：`252cc286a6b5afefd2c18c90981b58a6d60975a1`
 
 - **Git LFS 美术瘦身**：从 `lhl-java/huli-qiankun-art@70d29f12`（1,650 PNG / 1,091.91 MiB）精炼保留 **493 张无损运行 PNG（238.28 MiB，逐文件 SHA-256 100% 核验通过）** + 121 份 JSON/MD 合同，瘦身 **78.18%** 并剔除历史 `.work/` 预览包袱；小游戏首包 **2.571 MiB (< 4 MiB)**，其余 235.71 MiB 拆分 5 个远端 CDN 分包。
 - **V2 玩法扩展（借鉴 `xuanming`，零数值付费、零新美术负担）**：
@@ -71,9 +71,16 @@ cd server-platform
   - **100% 免费构筑槽 + 5 套免费阵法**：每只仙灵自由配置「1 开场技 + 2 互斥被动」（4 组 `exclusiveGroup` 服务端强校验，严守不无限叠速/控/减伤/自回 4 条红线）与 5 套免费道家阵法（天覆/地载/风扬/云垂/虎翼）。
   - **周常五行对称轮换 + 往季追忆**：UTC+8 周一 `05:00` 确定性轮换金/木/水/火/土（含水周【灵气激荡/剑意锋芒】每 2 轮易势、建房即冻结 `weeklyAffixId`）+ 永不过期通行证满 4 档溢出追忆兑换（`/api/pass/claim-overflow`，0 数值）。
   - **现有人数秒开 + 1~5 人弹性上限 + 不可拆预组队补位匹配 + 灵偶 AI 补位**：保留 6 位房号（支持 1~5 人随时开打、允许好友任选重复仙灵五黑，6 秘境均配 5 友方不重叠站位 + 4 敌方站位 + 4 职能【五行圆满阵】羁绊；匹配补位默认 4 人目标不增加凑人门槛，并支持 2~5 人自由切换、4 人车队自动寻找第 5 人与一键灵偶 AI 补位）。
+- **V3 良心拉收与口碑裂变闭环（全部 0 数值付费、零新增美术负担）**：
+  - **① 永不绝版手记书架（4 册独立永不过期）**：新增 `pass_peach_rain` / `pass_moon_lotus` / `pass_cloud_autumn` 与 `pass_spring_journey` 共 4 册永久手记，`POST /api/pass/select` 零冷却切换在研册，结算经验注入在研册并保留满档溢出追忆。
+  - **② 1 小时免费实战试穿**：`POST /api/cosmetics/trial` 首次 1h 免费试穿皮肤/道场主题/脚底阵纹/表情包，开房直接带进实战且不授予永久拥有；续穿走周上限自愿激励视频（7 次/周）或永久免广卡直跳。
+  - **③ Steam 式缺口 8.5 折补齐包 + 排面轻外观 + 定时自选匣 + 渠道合规门控**：新增脚底阵纹（`sigil_wuxing_gold` / `sigil_lotus_jade`）与约战卡底纹（`card_frame_fortune`）；`POST /api/shop/buy-bundle` 仅按未拥有缺口计价 8.5 折并做 `409` 防漂移；`POST /api/shop/buy-festival-box` 确定性四选一零抽卡；`ChannelComplianceFor` 支持 `HULI_MINIGAME_IAA_ONLY=1` 隐藏国内无版号小游戏全部内购/赠礼并保持 Steam/PC 纯净无广告。
+  - **④ 开黑房请客礼炮**：30 外观币可重复购买消耗品 `party_firework_pack`，`POST /api/rooms/{code}/celebrate` 触发房内喜庆特效，队友调用 `/celebrate/claim` 领 +20 纯外观币（单号周领上限 200 币，UTC+8 周一 `05:00` 刷新）。
+  - **⑤ 局内第 4 次按需自愿激励奇遇重随 + 免广卡直跳**：战斗服新增 `curio_reroll_ad`（每局最多 1 次，拒绝强制广告），永久免广卡直接秒刷；`/api/ads/rewarded` 增加周上限（14 次/周，UTC+8 周一 `05:00` 刷新）。
+  - **⑥ 自选「试炼誓约」（4 条正交词条 `vowMask 0..15`）+ 权威「好友约战分享卡」**：支持断药守心/孤剑破阵/铁壁妖魁/紧锣密鼓自由组合，胜局经服务端结算记录签发 `#HULI:TJC_...#` 约战卡（`POST /api/challenges/create`），好友一键应战同配置开房（`POST /api/challenges/{cardId}/accept`），更少回合破阵解锁 `vow_record_breaker` 荣誉成就。
 - **服务端全栈验证**：
-  - `server-battle`：`go vet` + 7 项单元与真实 RFC 6455 WebSocket 集成测试全过（覆盖 16 招技能/破绽追击/首领蓄力打断/回生免死/周常五行与互斥被动/智能托管 AI 通关/5 人不重叠站位与 6 人拒入）。
-  - `server-platform`：`huli_lobby` + `huli_ws_gateway` 单元测试全过（含自由构筑校验、不可拆车队补位与双向同意、AI 补位、通行证溢出追忆），**0 上游文件修改**。
-  - 全栈 9 步真机 E2E (`python ./tools/e2e_fullstack_test.py`)：**9/9 全部通过**。
+  - `server-battle`：`go vet` + 8 项单元与真实 RFC 6455 WebSocket 集成测试全过（含 `TestTrialVowsAndVoluntaryAdCurioReroll` 核验 4 条试炼誓约、强制广告拦截与免广卡直跳第 4 次奇遇重随）。
+  - `server-platform`：`huli_lobby`（含 `TestV3BookshelfTrialsBundlesFireworksAndChallengeCards`）+ `huli_ws_gateway` 全部测试通过，**0 上游文件修改**。
+  - 全栈 10 步真机 E2E (`python ./tools/e2e_fullstack_test.py`)：**10/10 全部通过**。
 - **Unity 客户端验证**：
-  - Unity 7000 批处理全量编译通过、重新生成 `Assets/Scenes/HuliQiankunMain.unity` 与 `client/Builds/Windows/HuliQiankun.exe`（核验 `Builds/Windows/Managed/Assembly-CSharp.dll` 完整包含全部 V2 接口与 UI 逻辑）；已接线 4 绝技动态按钮名称、守势/智能托管快捷键（`1~5` / `A` / `R`）、头顶破绽/蓄力/回生/反震/灵偶徽标、大厅周常五行/阵法/匹配补位与灵偶补位入口，以及仙灵页免费构筑切换按钮。
+  - Unity 7000 批处理全量编译零报错（`GenerateMainSceneBatch` 退出码 `0`，重新生成 `Assets/Scenes/HuliQiankunMain.unity`；核验 `Library/ScriptAssemblies/Assembly-CSharp.dll` 与 `Builds/Windows/Managed/Assembly-CSharp.dll` 均完整包含全部 V3 9 个新接口符号）；已接线大厅誓约切换/请客礼炮/约战卡粘贴应战、战场誓约 HUD/按需激励奇遇重随/胜局签发约战卡、霓裳阁 4 册手记切换/1h 试穿/8.5 折补齐包/节庆四选一匣及渠道合规显隐。
