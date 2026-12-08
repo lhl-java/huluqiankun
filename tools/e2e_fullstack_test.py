@@ -14,7 +14,10 @@ Compiles & launches real server-battle, huli_lobby, and huli_ws_gateway processe
   8. Post-battle cloud save shards/coins/PassXP growth, sequential Pass tier 1 claim, and auto achievements
   9. 1-5 flexible cap matchmaking backfill + 5-hero non-overlapping AI fill + toggle_auto
   10. V3 fair revenue & virality: 4-volume Pass Bookshelf, 1h free trial, Choose-One festival box,
-      8.5x Complete-the-Set bundle, room celebration fireworks, voluntary ad curio reroll, & Challenge Cards
+      8.5x Complete-the-Set bundle & authoritative Trial Vow Challenge Cards
+  11. V4 dual-currency isolation, Dual-Zero 3-tier room fireworks & Fortune milestones, permanent buy-once
+      loadout preset slots & favorite battle replays, 4-spirit Chronicle, Steam Supporter Pack DLC,
+      real-jade gift + chargeback revocation, customizable AI companion stance & in-battle 1-turn rewind
 """
 import base64
 import hashlib
@@ -152,7 +155,7 @@ def main() -> int:
         lobby_bin = os.path.join(tmp, "lobby.exe" if os.name == "nt" else "lobby")
         gw_bin = os.path.join(tmp, "gw.exe" if os.name == "nt" else "gw")
 
-        print("[E2E 0/10] Compiling server-battle, huli_lobby, huli_ws_gateway...")
+        print("[E2E 0/11] Compiling server-battle, huli_lobby, huli_ws_gateway...")
         subprocess.run(["go", "build", "-o", battle_bin, "./cmd/battle-server"], cwd=os.path.join(ROOT, "server-battle"), check=True)
         subprocess.run(["go", "build", "-o", lobby_bin, "./cmd/huli-lobby"], cwd=os.path.join(ROOT, "server-platform", "go", "huli_lobby"), check=True)
         subprocess.run(["go", "build", "-o", gw_bin, "."], cwd=os.path.join(ROOT, "server-platform", "go", "huli_ws_gateway"), check=True)
@@ -169,7 +172,7 @@ def main() -> int:
             # Step 1: CORS preflight via gateway
             st, hdrs, _ = http_json("OPTIONS", f"{gw_base}/api/shop/catalog")
             assert st == 204 and hdrs.get("Access-Control-Allow-Origin") == "*", f"CORS failed: {st} {hdrs}"
-            print("[E2E 1/10] PASS: Health & WebGL CORS preflight verified")
+            print("[E2E 1/11] PASS: Health & WebGL CORS preflight verified")
 
             # Step 2: Multi-platform login (WeChat MiniGame + Steam)
             st, _, alice = http_json("POST", f"{gw_base}/api/auth/login", {"playerId": "e2e_alice", "nickname": "小满道友", "platform": "wechat_minigame"})
@@ -178,22 +181,29 @@ def main() -> int:
             assert st == 200 and bob["platformTier"] == "pc_console"
             h_alice = {"Authorization": f"Bearer {alice['token']}"}
             h_bob = {"Authorization": f"Bearer {bob['token']}"}
-            print("[E2E 2/10] PASS: Multi-platform login (wechat_minigame + steam) & fair policy verified")
+            print("[E2E 2/11] PASS: Multi-platform login (wechat_minigame + steam) & fair policy verified")
 
             # Step 3: Versioned cloud save optimistic lock
             st, _, saved = http_json("PUT", f"{gw_base}/api/cloud-save", {"expectedVersion": alice["save"]["version"], "equippedSpiritId": "char_001"}, h_alice)
             assert st == 200 and saved["version"] == 2
             st, _, conflict = http_json("PUT", f"{gw_base}/api/cloud-save", {"expectedVersion": 1, "equippedSpiritId": "char_002"}, h_alice)
             assert st == 409 and conflict["serverVersion"] == 2
-            print("[E2E 3/10] PASS: Cloud save version conflict (409) verified")
+            print("[E2E 3/11] PASS: Cloud save version conflict (409) verified")
 
-            # Step 4: Fair monetization & zero-P2W enforcement
+            # Step 4: Fair monetization & Dual-Currency physical isolation (0 P2W, free coins CANNOT buy jade-only passes/ad-free!)
             st, _, catalog = http_json("GET", f"{gw_base}/api/shop/catalog")
-            assert st == 200 and len(catalog["items"]) >= 8
+            assert st == 200 and len(catalog["items"]) >= 20
             for item in catalog["items"]:
                 assert item["combatBonus"] == 0, f"P2W violation on {item['id']}"
                 assert item["isGacha"] is False, f"Gacha violation on {item['id']}"
-            # Alice buys Permanent Ad-Free Card -> skips ad watch!
+            # Verify free coins cannot buy jade-only card_permanent_ad_free before topup!
+            st, _, _ = http_json("POST", f"{gw_base}/api/shop/purchase", {"itemId": "card_permanent_ad_free"}, h_alice)
+            assert st == 400, f"Dual-currency isolation breached! Expected 400 with 0 jades, got {st}"
+            # Alice tops up real SpiritJades -> buys Permanent Ad-Free Card -> skips ad watch!
+            st, _, _ = http_json("POST", f"{gw_base}/api/shop/topup", {"packId": "topup_12"}, h_alice)
+            assert st == 200
+            st, _, _ = http_json("POST", f"{gw_base}/api/shop/topup", {"packId": "topup_1"}, h_alice)
+            assert st == 200
             st, _, _ = http_json("POST", f"{gw_base}/api/shop/purchase", {"itemId": "card_permanent_ad_free"}, h_alice)
             assert st == 200
             st, _, ad_res = http_json("POST", f"{gw_base}/api/ads/rewarded", {"voluntaryOptIn": True, "adCompleted": False}, h_alice)
@@ -201,13 +211,14 @@ def main() -> int:
             # Forced ad rejected
             st, _, _ = http_json("POST", f"{gw_base}/api/ads/rewarded", {"voluntaryOptIn": False, "adCompleted": True}, h_bob)
             assert st == 400
-            # Bob buys team-shared room_spring_fortune + never-expiring pass
-            http_json("POST", f"{gw_base}/api/ads/rewarded", {"voluntaryOptIn": True, "adCompleted": True}, h_bob)
+            # Bob buys room_spring_fortune (free coins) + tops up SpiritJades for never-expiring pass!
             st, _, _ = http_json("POST", f"{gw_base}/api/shop/purchase", {"itemId": "room_spring_fortune"}, h_bob)
+            assert st == 200
+            st, _, _ = http_json("POST", f"{gw_base}/api/shop/topup", {"packId": "topup_18"}, h_bob)
             assert st == 200
             st, _, _ = http_json("POST", f"{gw_base}/api/shop/purchase", {"itemId": "pass_spring_journey"}, h_bob)
             assert st == 200
-            print("[E2E 4/10] PASS: Fair monetization (0 P2W, ad-free skip, forced ad block, never-expiring pass) verified")
+            print("[E2E 4/11] PASS: Dual-currency isolation, 0 P2W, ad-free skip, forced ad block & never-expiring pass verified")
 
             # Step 5: Free loadout + Weekly WuXing Rotation + 6-digit co-op room + shared visual theme propagation
             st, _, rot = http_json("GET", f"{gw_base}/api/rotation/current")
@@ -226,16 +237,16 @@ def main() -> int:
             code = room["roomCode"]
             st, _, joined = http_json("POST", f"{gw_base}/api/rooms/{code}/join", {"spiritId": "char_003"}, h_bob)
             assert st == 200 and joined["sharedVisualTheme"] == "room_spring_fortune" and joined["visualCombatBonus"] == 0
-            # V3 Co-op Room Celebration Firework cast by Alice -> Bob claims +20 pure cosmetic coins!
-            st, _, cel = http_json("POST", f"{gw_base}/api/rooms/{code}/celebrate", {"autoBuy": True}, h_alice)
-            assert st == 200 and cel["combatBonus"] == 0, f"celebrate failed: {st} {cel}"
+            # V4 Dual-Zero Room Celebration Firework (¥1 cracker cast by Alice -> 0 coins minted, Bob gets pure visual buff + Alice unlocks emote_fortune_bubble!)
+            st, _, cel = http_json("POST", f"{gw_base}/api/rooms/{code}/celebrate", {"itemId": "firework_cracker", "blessingTemplateId": 1, "autoBuy": True}, h_alice)
+            assert st == 200 and cel["combatBonus"] == 0 and cel["totalFortunePoints"] == 10 and "emote_fortune_bubble" in cel["newlyUnlockedShowcaseIds"], f"celebrate failed: {st} {cel}"
             st, _, cel_claim = http_json("POST", f"{gw_base}/api/rooms/{code}/celebrate/claim", {"celebrationId": cel["celebration"]["celebrationId"]}, h_bob)
-            assert st == 200 and cel_claim["rewardCoins"] == 20 and cel_claim["combatBonus"] == 0, f"claim failed: {st} {cel_claim}"
+            assert st == 200 and cel_claim["rewardCoins"] == 0 and cel_claim["visualBuffId"] == "buff_mini_fu" and cel_claim["combatBonus"] == 0, f"cheer failed: {st} {cel_claim}"
             st, _, started = http_json("POST", f"{gw_base}/api/rooms/{code}/start", {}, h_alice)
             assert st == 200 and started["battleId"].startswith("bat_")
             st, _, bob_rt = http_json("POST", f"{gw_base}/api/rooms/{code}/reconnect-ticket", {}, h_bob)
             assert st == 200 and bob_rt["ticket"]
-            print(f"[E2E 5/10] PASS: Loadout, Weekly WuXing ({room['weeklyAffixId']}), Formation (huyi), VowMask=4, Fireworks & room {code} started battle {started['battleId']}")
+            print(f"[E2E 5/11] PASS: Loadout, Weekly WuXing ({room['weeklyAffixId']}), Formation (huyi), VowMask=4, Dual-Zero Fireworks & room {code} started battle {started['battleId']}")
 
             # Step 6: Dual real WebSocket via huli_ws_gateway + Ping/Pong + Reconnect
             alice_path = started["battleWsUrl"].split(f"127.0.0.1:{gw_port}")[1]
@@ -263,11 +274,12 @@ def main() -> int:
             snap_b = ws_b.recv_json()
             assert snap_b["type"] == "snapshot"
             ws_a.send_json({"type": "quick_signal", "signalCode": "focus_fire"})
-            print("[E2E 6/10] PASS: Dual RFC 6455 WebSocket via gateway, Ping/Pong, and ticket reconnect verified")
+            print("[E2E 6/11] PASS: Dual RFC 6455 WebSocket via gateway, Ping/Pong, and ticket reconnect verified")
 
-            # Step 7: Play real co-op battle to victory (including Curio reroll + Ad-Free bonus reroll + vote)
+            # Step 7: Play real co-op battle to victory (including V4 Turn Rewind + Curio reroll + Ad-Free bonus reroll + vote)
             rerolled = False
             ad_rerolled = False
+            rewound = False
             finished_snap = None
             bob_turns = 0
             last_acted_tick = -1
@@ -299,6 +311,11 @@ def main() -> int:
                         ws_a.send_json({"type": "curio_vote", "curioId": cid})
                         ws_b.send_json({"type": "curio_vote", "curioId": cid})
                         time.sleep(0.1)
+                elif not rewound and msg.get("canRewind") is True:
+                    # V4: Alice owns Permanent Ad-Free Card -> instant 1x/battle "乾坤倒转" turn rewind!
+                    ws_a.send_json({"type": "rewind_turn", "voluntaryOptIn": True, "adCompleted": False})
+                    rewound = True
+                    time.sleep(0.08)
                 elif msg.get("resonance", 0) >= msg.get("maxResonance", 100):
                     ws_a.send_json({"type": "resonance"})
                 elif msg.get("tick", 0) != last_acted_tick:
@@ -312,8 +329,8 @@ def main() -> int:
 
             ws_a.close()
             ws_b.close()
-            assert finished_snap is not None and finished_snap["result"] == "victory", f"Battle did not win: {finished_snap}"
-            print(f"[E2E 7/10] PASS: Co-op battle won (waves={finished_snap['wave']}, mvp={finished_snap['mvpPlayerId']})")
+            assert finished_snap is not None and finished_snap["result"] == "victory" and finished_snap.get("rewindUsed") is True, f"Battle did not win with V4 rewind: {finished_snap}"
+            print(f"[E2E 7/11] PASS: Co-op battle won with V4 turn rewind & synergistic curios (waves={finished_snap['wave']}, mvp={finished_snap['mvpPlayerId']})")
 
             # Step 8: Wait briefly for async settlement callback -> verify cloud save, achievements & sequential pass claim
             settled = False
@@ -328,7 +345,7 @@ def main() -> int:
             assert "spring_shared_party" in bob_save["unlockedAchievements"]
             st, _, claimed = http_json("POST", f"{gw_base}/api/pass/claim", {"tier": 1}, h_bob)
             assert st == 200 and claimed["neverExpires"] is True and claimed["combatBonus"] == 0
-            print(f"[E2E 8/10] PASS: Settlement callback, achievements {bob_save['unlockedAchievements']}, and never-expiring Pass Tier 1 verified!")
+            print(f"[E2E 8/11] PASS: Settlement callback, achievements {bob_save['unlockedAchievements']}, and never-expiring Pass Tier 1 verified!")
 
             # Step 9: Live Matchmaking Backfill + One-Click AI Companion Fill up to 5-player flexible cap -> real battle snapshot via WS!
             st, _, mq = http_json("POST", f"{gw_base}/api/match/enqueue", {"regionId": "taoxi", "durationMinutes": 3, "formationId": "tianfu", "targetSize": 5, "spiritId": "char_002"}, h_alice)
@@ -344,7 +361,7 @@ def main() -> int:
             assert ai_snap["type"] == "snapshot" and len(heroes_5) == 5 and ai_count == 4 and len(hero_coords) == 5, f"expected 5 distinct hero slots (4 AI), got heroes={len(heroes_5)} ai={ai_count} coords={hero_coords}"
             ws_ai.send_json({"type": "toggle_auto"})
             ws_ai.close()
-            print("[E2E 9/10] PASS: 1-5 flexible cap matchmaking + 5-hero non-overlapping AI backfill + toggle_auto verified!")
+            print("[E2E 9/11] PASS: 1-5 flexible cap matchmaking + 5-hero non-overlapping AI backfill + toggle_auto verified!")
 
             # Step 10: V3 Fair Revenue & Virality (Pass Bookshelf, 1h Trial, Choose-One Box, 8.5x Bundle, Authoritative Challenge Card)
             st, _, shelf = http_json("POST", f"{gw_base}/api/pass/select", {"passId": "pass_peach_rain"}, h_alice)
@@ -366,8 +383,40 @@ def main() -> int:
             assert st == 201 and card["vowMask"] == 4 and card["cardSkinId"] == "card_frame_fortune" and card["bestTurns"] > 0
             st, _, acc = http_json("POST", f"{gw_base}/api/challenges/{card['cardId']}/accept", {"spiritId": "char_003"}, h_bob)
             assert st == 201 and acc["room"]["vowMask"] == 4 and acc["room"]["challengeCardId"] == card["cardId"]
-            print(f"[E2E 10/10] PASS: Pass Bookshelf, 1h Trial, Choose-One Box, 8.5x Bundle & Challenge Card ({card['cardId']}) verified!")
-            print("=== ALL 10 FULL-STACK E2E CHECKS PASSED ===")
+            print(f"[E2E 10/11] PASS: Pass Bookshelf, 1h Trial, Choose-One Box, 8.5x Bundle & Challenge Card ({card['cardId']}) verified!")
+
+            # Step 11: V4 Full Closure (4-Spirit Chronicle, Permanent Buy-Once Loadout Slots & Favorite Replays,
+            # Steam Supporter DLC, Real-Jade Gift + Chargeback Revocation, Host Custom AI Companion Stance)
+            st, _, chron = http_json("GET", f"{gw_base}/api/spirits/chronicle", headers=h_alice)
+            assert st == 200 and len(chron["entries"]) == 4 and chron["combatBonus"] == 0
+            # Topup real jades for Bob (Steam PC) -> buy dlc_supporter_pack + unlock permanent slot 3 + pin favorite replay + gift + revoke!
+            for pk in ("topup_48", "topup_30"):
+                st, _, _ = http_json("POST", f"{gw_base}/api/shop/topup", {"packId": pk}, h_bob)
+                assert st == 200
+            st, _, supp = http_json("POST", f"{gw_base}/api/shop/purchase", {"itemId": "dlc_supporter_pack"}, h_bob)
+            assert st == 200 and supp["combatBonus"] == 0 and "vfx_dmg_gold_jade" in supp["save"]["ownedCosmetics"]
+            st, _, slot_u = http_json("POST", f"{gw_base}/api/loadout/presets/unlock", {}, h_bob)
+            assert st == 200 and slot_u["totalSlots"] == 3 and slot_u["neverExpires"] is True
+            st, _, psave = http_json("POST", f"{gw_base}/api/loadout/presets/save", {
+                "slotIndex": 3, "name": "火周共鸣", "spiritId": "char_003", "formationId": "dizai",
+                "openingSkillId": "open_qingxin_barrier", "passive1Id": "pas_iron_counter", "passive2Id": "pas_pursuit_break",
+            }, h_bob)
+            assert st == 200 and psave["saved"] is True
+            st, _, pin = http_json("POST", f"{gw_base}/api/replays/favorite", {"battleId": started["battleId"]}, h_bob)
+            assert st == 200 and pin["pinned"] is True
+            st, _, gift = http_json("POST", f"{gw_base}/api/shop/gift", {"targetPlayerId": "e2e_alice", "itemId": "skin_caishen_taozhi"}, h_bob)
+            assert st == 200 and gift["gifted"] is True
+            st, _, rev = http_json("POST", f"http://127.0.0.1:{lobby_port}/internal/gift-revoke", {"giftId": gift["giftId"]}, {"X-Huli-Secret": SECRET})
+            assert st == 200 and rev["status"] == "revoked"
+            st, _, alice_after_rev = http_json("GET", f"{gw_base}/api/cloud-save", headers=h_alice)
+            assert "skin_caishen_taozhi" not in alice_after_rev["ownedCosmetics"]
+            # Custom AI companion stance in waiting room -> starts battle with defensive stance!
+            st, _, solo_rm = http_json("POST", f"{gw_base}/api/rooms", {"regionId": "yuelian", "durationMinutes": 3, "spiritId": "char_001"}, h_bob)
+            assert st == 201
+            st, _, solo_ai = http_json("POST", f"{gw_base}/api/rooms/{solo_rm['roomCode']}/ai-config", {"spiritId": "char_004", "aiStance": "defensive"}, h_bob)
+            assert st == 200 and len(solo_ai["members"]) == 2 and solo_ai["members"][1]["aiStance"] == "defensive"
+            print("[E2E 11/11] PASS: V4 Chronicle, Supporter DLC, Permanent Preset Slot, Favorite Replay, Gift Revoke & Custom AI Stance verified!")
+            print("=== ALL 11 FULL-STACK E2E CHECKS PASSED ===")
             return 0
         finally:
             for p in procs:

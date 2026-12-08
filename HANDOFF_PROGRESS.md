@@ -44,7 +44,7 @@ python ./tools/build_cdn_bundles.py
 # 5. 一键启动本地全栈服务端 (battle :19300 + lobby :19280 + ws_gateway :19290)
 pwsh ./tools/dev_stack.ps1
 
-# 6. 运行 10 步真机进程全栈 E2E 联调验证（含 V2 16 招/自由构筑/五行轮换/5 人弹性匹配 + V3 手记书架/1h试穿/缺口8.5折/请客礼炮/局内激励重随/试炼誓约约战卡）
+# 6. 运行 11 步真机进程全栈 E2E 联调验证（含 V2 16 招/自由构筑/五行轮换/5 人弹性匹配 + V3 手记书架/1h试穿/缺口8.5折/试炼誓约约战卡 + V4 双币隔离/双零三档礼炮福气值/永久预设槽与战报珍藏/12枚跨队友质变奇遇与乾坤倒转回溯/4仙灵小传/Steam支持者包/自定义AI编队）
 python ./tools/e2e_fullstack_test.py
 ```
 
@@ -61,9 +61,9 @@ cd server-platform
 
 ### 已推送远端提交 SHA（`lhl-java`）
 - `art/` (`lhl-java/huluqiankun-art`, Private, Git LFS 470 唯一对象覆盖 493 张无损 PNG)：`39067d0bd543e7bea803080638f2b30936e626c1`
-- `server-platform/` (`lhl-java/huluqiankun-server`, 零修改上游 `xuanming-server-mmo`)：`a50467fcf973674b2e85ec0da32a305a1e23561f`
-- `server-battle/` (`lhl-java/huluqiankun-battle-server`, 独立 Go 多人权威战斗服)：`341205bca7f40a05d02f071e84052117a042a733`
-- `client/` (`lhl-java/huluqiankun-client`, Unity 全平台客户端)：`252cc286a6b5afefd2c18c90981b58a6d60975a1`
+- `server-platform/` (`lhl-java/huluqiankun-server`, 零修改上游 `xuanming-server-mmo`)：`53bf38df869f5a07b10a89d0bfcf9fe1f1c5eac4`
+- `server-battle/` (`lhl-java/huluqiankun-battle-server`, 独立 Go 多人权威战斗服)：`bd477044111282af5695ff4a2a729a28d6fad219`
+- `client/` (`lhl-java/huluqiankun-client`, Unity 全平台客户端)：`917bc427cc328f6923f537ecb5740f2975540b38`
 
 - **Git LFS 美术瘦身**：从 `lhl-java/huli-qiankun-art@70d29f12`（1,650 PNG / 1,091.91 MiB）精炼保留 **493 张无损运行 PNG（238.28 MiB，逐文件 SHA-256 100% 核验通过）** + 121 份 JSON/MD 合同，瘦身 **78.18%** 并剔除历史 `.work/` 预览包袱；小游戏首包 **2.571 MiB (< 4 MiB)**，其余 235.71 MiB 拆分 5 个远端 CDN 分包。
 - **V2 玩法扩展（借鉴 `xuanming`，零数值付费、零新美术负担）**：
@@ -78,9 +78,15 @@ cd server-platform
   - **④ 开黑房请客礼炮**：30 外观币可重复购买消耗品 `party_firework_pack`，`POST /api/rooms/{code}/celebrate` 触发房内喜庆特效，队友调用 `/celebrate/claim` 领 +20 纯外观币（单号周领上限 200 币，UTC+8 周一 `05:00` 刷新）。
   - **⑤ 局内第 4 次按需自愿激励奇遇重随 + 免广卡直跳**：战斗服新增 `curio_reroll_ad`（每局最多 1 次，拒绝强制广告），永久免广卡直接秒刷；`/api/ads/rewarded` 增加周上限（14 次/周，UTC+8 周一 `05:00` 刷新）。
   - **⑥ 自选「试炼誓约」（4 条正交词条 `vowMask 0..15`）+ 权威「好友约战分享卡」**：支持断药守心/孤剑破阵/铁壁妖魁/紧锣密鼓自由组合，胜局经服务端结算记录签发 `#HULI:TJC_...#` 约战卡（`POST /api/challenges/create`），好友一键应战同配置开房（`POST /api/challenges/{cardId}/accept`），更少回合破阵解锁 `vow_record_breaker` 荣誉成就。
+- **V4 商业化止漏、时间保值便利与跨队友质变留存闭环（全部 0 数值付费、零新增美术成本）**：
+  - **① 双币物理隔离（堵死单币白嫖穿货架漏洞）**：新增官方灵石 `SpiritJades` 与合规充入 `/api/shop/topup`（`HULI_MINIGAME_IAA_ONLY=1` 返回 `403`）；`ValidateFairCatalog` 硬校验 4 册永不过期手记、永久免广卡、DLC、双零庆功礼炮、永久构筑预设槽与战报珍藏扩容位强制仅扣 `SpiritJades`（`PriceCoins == 0`），彻底防止免费币与通行证返币滚雪球买穿全部付费货架。
+  - **② 双零三档庆功礼炮 + 永久福气值（借鉴 `xuanming` 2026-12-08）**：砍除礼炮印币发红包漏洞，升级为 0 概率 + 0 经济发币（`rewardCoins == 0`）三档阶梯（¥1 `firework_cracker` / ¥6 `firework_lion_dance` / ¥30 `firework_grand_sky`）+ 8 条白名单吉利话；队友抱拳/摸狮头得 15~20 分钟纯视觉趣味头饰并点赞；施放者永久 `FortunePoints` 达 `10 / 100 / 300` 自动解锁「迎春福气气泡 / 祥狮贺岁约战帖 / 万家灯火阵纹」。
+  - **③ 时间保值永久买断槽位 + 高 ROI 轻外观货架 + 真灵石赠礼退款收回**：免费自带 2 套流派预设槽，第 3~6 套单套 ¥6 永久买断永不锁槽（`/api/loadout/presets/unlock|save|apply`）；免费珍藏 5 场战报，¥6 永久扩容 +10 格（`/api/replays/favorite|unlock-slots`）；扩充 3 套四季共享道场主题、2 套高频暴击飘字皮肤、开黑整活语录包、桃枝/砚山/铃溪新春皮肤与四仙灵 8.5 折合篇补齐包，以及 Steam/海外 **「留灯创始支持者典藏包 DLC (¥48)」** 与 **「电子设定集与原声 DLC (¥18)」**；好友赠礼扣真实灵石并落审计 `GiftRecord`，支持 `/internal/gift-revoke` 黑卡退款精准回收受赠外观。
+  - **④ 4 仙灵「仙灵小传」（`/api/spirits/chronicle`）**：补齐葫小满、桃枝、砚山、铃溪人物背景、观内互怼轶事与语音（纯叙事 0 数值），建立情感收藏锚点。
+  - **⑤ 12 枚跨队友机制质变奇遇（3 流派共鸣）+ 局内「乾坤倒转」1 回合回溯 + 单人自定义 AI 灵偶战术编队**：奇遇升级为剑破/镇岳/共鸣三流派 12 枚机制质变连招（含盾剑同鸣、破势回潮、破绽引爆、山岳连震、甘露淬锋、绝处逢生印、润脉连珠、双葫同鸣，全链路 `procDepth <= 1` 防递归）且同流派 ≥2 激活流派共鸣；战斗服新增 `rewind_turn` 每局 1 次自愿激励/免广卡直跳回溯上一回合（约战竞速房物理禁用）；大厅新增 `/api/rooms/{code}/ai-config` 支持房主自定义 AI 灵偶仙灵、构筑与 `balanced/aggressive/defensive` 战术倾向（并同步修复了 `char_003`/`char_004` 默认被动同组冲突）。
 - **服务端全栈验证**：
-  - `server-battle`：`go vet` + 8 项单元与真实 RFC 6455 WebSocket 集成测试全过（含 `TestTrialVowsAndVoluntaryAdCurioReroll` 核验 4 条试炼誓约、强制广告拦截与免广卡直跳第 4 次奇遇重随）。
-  - `server-platform`：`huli_lobby`（含 `TestV3BookshelfTrialsBundlesFireworksAndChallengeCards`）+ `huli_ws_gateway` 全部测试通过，**0 上游文件修改**。
-  - 全栈 10 步真机 E2E (`python ./tools/e2e_fullstack_test.py`)：**10/10 全部通过**。
+  - `server-battle`：`go vet` + 9 项单元与真实 RFC 6455 WebSocket 集成测试全过（含 `TestV4SynergisticCuriosSchoolResonanceTurnRewindAndAIStances` 核验 12 枚跨队友质变奇遇、流派共鸣、乾坤倒转 1 回合回溯、约战卡防回溯与 AI 防御倾向）。
+  - `server-platform`：`huli_lobby`（含 `TestV4DualCurrencyCelebrationMilestonesPresetsReplaysGiftRevokeAndAIConfig`）+ `huli_ws_gateway` 全部测试通过，**0 上游文件修改**。
+  - 全栈 11 步真机 E2E (`python ./tools/e2e_fullstack_test.py`)：**11/11 全部通过**。
 - **Unity 客户端验证**：
-  - Unity 7000 批处理全量编译零报错（`GenerateMainSceneBatch` 退出码 `0`，重新生成 `Assets/Scenes/HuliQiankunMain.unity`；核验 `Library/ScriptAssemblies/Assembly-CSharp.dll` 与 `Builds/Windows/Managed/Assembly-CSharp.dll` 均完整包含全部 V3 9 个新接口符号）；已接线大厅誓约切换/请客礼炮/约战卡粘贴应战、战场誓约 HUD/按需激励奇遇重随/胜局签发约战卡、霓裳阁 4 册手记切换/1h 试穿/8.5 折补齐包/节庆四选一匣及渠道合规显隐。
+  - Unity 7000 批处理全量编译零报错（`GenerateMainSceneBatch` 退出码 `0`，重新生成 `Assets/Scenes/HuliQiankunMain.unity`，`regions=6, actions=70 [344f], fx=22 [396f], shopIcons=10`）；已完成双币顶部 HUD、双零三档礼炮/抱拳头饰、自定义 AI 灵偶编队、局内流派共鸣与乾坤倒转回溯、飘字皮肤染色、战报永久珍藏、4 仙灵小传、永久构筑预设槽与合规灵石充入的全量 UI 接线。
