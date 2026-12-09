@@ -257,6 +257,8 @@ def main() -> int:
             snap_a = ws_a.recv_json()
             assert snap_a["type"] == "snapshot" and snap_a["sharedVisualTheme"] == "room_spring_fortune" and snap_a["visualCombatBonus"] == 0
             assert snap_a["weeklyAffixId"] == room["weeklyAffixId"] and snap_a["formationId"] == "huyi"
+            assert snap_a.get("tacticalMode") in ("utility_local", "utility_plus_llm") and snap_a.get("enemyDirective"), f"missing tactical directive: {snap_a.get('tacticalMode')} / {snap_a.get('enemyDirective')}"
+            assert any(a.get("side") == "enemy" and a.get("intentTag") for a in snap_a.get("actors", [])), "expected enemy intentTag in live snapshot"
             ws_a.send_json({"type": "ping", "clientTime": 999001})
             got_pong = False
             for _ in range(15):

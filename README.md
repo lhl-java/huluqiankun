@@ -34,8 +34,13 @@ python ./tools/build_cdn_bundles.py
 # 5. 一键编译并启动本地全栈服务端 (battle :19300 + lobby :19280 + ws_gateway :19290)
 pwsh ./tools/dev_stack.ps1
 
-# 6. 运行 11 步真机进程全栈 E2E 验证（含 V2 16 招/自由构筑/五行轮换/5 人弹性匹配 + V3 手记书架/1h试穿/缺口8.5折/试炼誓约约战卡 + V4 双币隔离/双零三档礼炮福气值/永久预设槽与战报珍藏/12枚跨队友质变奇遇与乾坤倒转回溯/4仙灵小传/Steam支持者包/自定义AI战术编队）
+# 6. 运行 11 步真机进程全栈 E2E 验证（含 V2~V4 全栈能力 + V5 拟人化双脑 PvE 战术 AI 意图与动向校验）
 python ./tools/e2e_fullstack_test.py
+
+# （可选）启用免费本地 Ollama 或免费 OpenAI 兼容大模型作为「慢脑战术导演」（不配置则 100% 离线运行本地快脑 Utility AI）
+# $env:HULI_AI_LLM_URL="http://127.0.0.1:11434/v1/chat/completions"
+# $env:HULI_AI_LLM_MODEL="qwen2.5:3b"
+# pwsh ./tools/dev_stack.ps1
 ```
 
 ## Unity 客户端打开与本地双开联机步骤

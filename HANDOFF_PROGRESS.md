@@ -62,8 +62,8 @@ cd server-platform
 ### 已推送远端提交 SHA（`lhl-java`）
 - `art/` (`lhl-java/huluqiankun-art`, Private, Git LFS 470 唯一对象覆盖 493 张无损 PNG)：`39067d0bd543e7bea803080638f2b30936e626c1`
 - `server-platform/` (`lhl-java/huluqiankun-server`, 零修改上游 `xuanming-server-mmo`)：`53bf38df869f5a07b10a89d0bfcf9fe1f1c5eac4`
-- `server-battle/` (`lhl-java/huluqiankun-battle-server`, 独立 Go 多人权威战斗服)：`bd477044111282af5695ff4a2a729a28d6fad219`
-- `client/` (`lhl-java/huluqiankun-client`, Unity 全平台客户端)：`917bc427cc328f6923f537ecb5740f2975540b38`
+- `server-battle/` (`lhl-java/huluqiankun-battle-server`, 独立 Go 多人权威战斗服)：`0798faca8b94ade5c3add847e6d6bb5a9583be53`
+- `client/` (`lhl-java/huluqiankun-client`, Unity 全平台客户端)：`9e6411f782eceb23db68a8ba874a27d76eebe231`
 
 - **Git LFS 美术瘦身**：从 `lhl-java/huli-qiankun-art@70d29f12`（1,650 PNG / 1,091.91 MiB）精炼保留 **493 张无损运行 PNG（238.28 MiB，逐文件 SHA-256 100% 核验通过）** + 121 份 JSON/MD 合同，瘦身 **78.18%** 并剔除历史 `.work/` 预览包袱；小游戏首包 **2.571 MiB (< 4 MiB)**，其余 235.71 MiB 拆分 5 个远端 CDN 分包。
 - **V2 玩法扩展（借鉴 `xuanming`，零数值付费、零新美术负担）**：
@@ -84,8 +84,12 @@ cd server-platform
   - **③ 时间保值永久买断槽位 + 高 ROI 轻外观货架 + 真灵石赠礼退款收回**：免费自带 2 套流派预设槽，第 3~6 套单套 ¥6 永久买断永不锁槽（`/api/loadout/presets/unlock|save|apply`）；免费珍藏 5 场战报，¥6 永久扩容 +10 格（`/api/replays/favorite|unlock-slots`）；扩充 3 套四季共享道场主题、2 套高频暴击飘字皮肤、开黑整活语录包、桃枝/砚山/铃溪新春皮肤与四仙灵 8.5 折合篇补齐包，以及 Steam/海外 **「留灯创始支持者典藏包 DLC (¥48)」** 与 **「电子设定集与原声 DLC (¥18)」**；好友赠礼扣真实灵石并落审计 `GiftRecord`，支持 `/internal/gift-revoke` 黑卡退款精准回收受赠外观。
   - **④ 4 仙灵「仙灵小传」（`/api/spirits/chronicle`）**：补齐葫小满、桃枝、砚山、铃溪人物背景、观内互怼轶事与语音（纯叙事 0 数值），建立情感收藏锚点。
   - **⑤ 12 枚跨队友机制质变奇遇（3 流派共鸣）+ 局内「乾坤倒转」1 回合回溯 + 单人自定义 AI 灵偶战术编队**：奇遇升级为剑破/镇岳/共鸣三流派 12 枚机制质变连招（含盾剑同鸣、破势回潮、破绽引爆、山岳连震、甘露淬锋、绝处逢生印、润脉连珠、双葫同鸣，全链路 `procDepth <= 1` 防递归）且同流派 ≥2 激活流派共鸣；战斗服新增 `rewind_turn` 每局 1 次自愿激励/免广卡直跳回溯上一回合（约战竞速房物理禁用）；大厅新增 `/api/rooms/{code}/ai-config` 支持房主自定义 AI 灵偶仙灵、构筑与 `balanced/aggressive/defensive` 战术倾向（并同步修复了 `char_003`/`char_004` 默认被动同组冲突）。
+- **V5 拟人化双脑 PvE 战术 AI（快脑效用 AI + 可选免费异步大模型慢脑导演，零外部依赖、零数值作弊）**：
+  - **快脑层 (`server-battle/internal/battle/ai_tactics.go`)**：以连续效用评分（Utility AI）+ 战术黑板替代机械规则/随机选靶；小怪拥有 4 招战术技能（妖煞扑击/破甲妖爪/迷烟扰心/苔盾护主），首领新增 `墨刃点杀` 动态博弈，自动规避反震/守势目标并 100% 硬遵守嘲讽 `TauntTurns`；AI 队友支持 ATB 下一动灵火前瞻留豆给主攻打断首领蓄力、响应全部 4 格玩家信号与拟人化思考节拍。
+  - **慢脑层 (`server-battle/internal/battle/ai_director.go`)**：支持通过环境变量 `HULI_AI_LLM_URL`（默认关闭）接入本机免费 Ollama（如 `qwen2.5:3b`）或免费 OpenAI 兼容云端模型；后台非阻塞 goroutine 仅在低频节点（波次开场 / 每 5 手）输出宏观权重向量与道家喊话，带**波次纪元防过期锁**、权重钳位、超时/429 秒回退本地快脑与**约战竞速房物理禁用**。
+  - **客户端可视化接线**：Unity 战斗顶部 HUD 展示敌阵动向（`enemyDirective`）、敌方血条展示明牌战术意图（`intentTag`），并支持敌方与 AI 队友头顶气泡喊话。
 - **服务端全栈验证**：
-  - `server-battle`：`go vet` + 9 项单元与真实 RFC 6455 WebSocket 集成测试全过（含 `TestV4SynergisticCuriosSchoolResonanceTurnRewindAndAIStances` 核验 12 枚跨队友质变奇遇、流派共鸣、乾坤倒转 1 回合回溯、约战卡防回溯与 AI 防御倾向）。
+  - `server-battle`：`go vet` + 11 项单元与真实 RFC 6455 WebSocket 集成测试全过（新增 `TestV5UtilityAIHumanLikeTacticsAndTauntInvariant` 与 `TestV5AsyncFreeLLMDirectorNonBlockingEpochGuardAndFallback` 验证效用评分、嘲讽铁律、ATB 留豆、非阻塞异步、波次防过期与约战禁用）。
   - `server-platform`：`huli_lobby`（含 `TestV4DualCurrencyCelebrationMilestonesPresetsReplaysGiftRevokeAndAIConfig`）+ `huli_ws_gateway` 全部测试通过，**0 上游文件修改**。
   - 全栈 11 步真机 E2E (`python ./tools/e2e_fullstack_test.py`)：**11/11 全部通过**。
 - **Unity 客户端验证**：
