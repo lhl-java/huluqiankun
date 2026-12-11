@@ -169,10 +169,14 @@ def main() -> int:
             wait_health(f"http://127.0.0.1:{lobby_port}/health")
             wait_health(f"{gw_base}/health")
 
-            # Step 1: CORS preflight via gateway
+            # Step 1: Health telemetry, /internal/* gateway block & CORS preflight via gateway
+            st, _, b_health = http_json("GET", f"http://127.0.0.1:{battle_port}/health")
+            assert st == 200 and b_health.get("aiDirectorMode") == "utility_local" and "aiDirectorStats" in b_health
+            st, _, _ = http_json("POST", f"{gw_base}/internal/gift-revoke", {"giftId": "blocked_test"})
+            assert st == 403, f"Public gateway MUST block /internal/* with 403, got {st}"
             st, hdrs, _ = http_json("OPTIONS", f"{gw_base}/api/shop/catalog")
             assert st == 204 and hdrs.get("Access-Control-Allow-Origin") == "*", f"CORS failed: {st} {hdrs}"
-            print("[E2E 1/11] PASS: Health & WebGL CORS preflight verified")
+            print("[E2E 1/11] PASS: Health telemetry, gateway /internal/* 403 block & WebGL CORS preflight verified")
 
             # Step 2: Multi-platform login (WeChat MiniGame + Steam)
             st, _, alice = http_json("POST", f"{gw_base}/api/auth/login", {"playerId": "e2e_alice", "nickname": "小满道友", "platform": "wechat_minigame"})
@@ -199,10 +203,12 @@ def main() -> int:
             # Verify free coins cannot buy jade-only card_permanent_ad_free before topup!
             st, _, _ = http_json("POST", f"{gw_base}/api/shop/purchase", {"itemId": "card_permanent_ad_free"}, h_alice)
             assert st == 400, f"Dual-currency isolation breached! Expected 400 with 0 jades, got {st}"
-            # Alice tops up real SpiritJades -> buys Permanent Ad-Free Card -> skips ad watch!
-            st, _, _ = http_json("POST", f"{gw_base}/api/shop/topup", {"packId": "topup_12"}, h_alice)
-            assert st == 200
-            st, _, _ = http_json("POST", f"{gw_base}/api/shop/topup", {"packId": "topup_1"}, h_alice)
+            # Alice tops up real SpiritJades (with idempotent orderId replay check!) -> buys Permanent Ad-Free Card -> skips ad watch!
+            st, _, top1 = http_json("POST", f"{gw_base}/api/shop/topup", {"packId": "topup_12", "orderId": "e2e_ord_alice_12"}, h_alice)
+            assert st == 200 and top1["credited"] is True and top1["spiritJades"] == 120
+            st, _, top1_dup = http_json("POST", f"{gw_base}/api/shop/topup", {"packId": "topup_12", "orderId": "e2e_ord_alice_12"}, h_alice)
+            assert st == 200 and top1_dup["credited"] is False and top1_dup["duplicate"] is True and top1_dup["spiritJades"] == 120
+            st, _, _ = http_json("POST", f"{gw_base}/api/shop/topup", {"packId": "topup_1", "orderId": "e2e_ord_alice_1"}, h_alice)
             assert st == 200
             st, _, _ = http_json("POST", f"{gw_base}/api/shop/purchase", {"itemId": "card_permanent_ad_free"}, h_alice)
             assert st == 200

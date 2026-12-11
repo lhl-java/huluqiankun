@@ -2,7 +2,11 @@
     [int]$BattlePort = 19300,
     [int]$LobbyPort = 19280,
     [int]$GatewayPort = 19290,
-    [string]$Secret = "huli-dev-shared-secret"
+    [string]$Secret = "huli-dev-shared-secret",
+    [string]$AiLlmUrl = $env:HULI_AI_LLM_URL,
+    [string]$AiLlmModel = $(if ($env:HULI_AI_LLM_MODEL) { $env:HULI_AI_LLM_MODEL } else { "qwen2.5:3b" }),
+    [string]$AiLlmScope = $(if ($env:HULI_AI_LLM_SCOPE) { $env:HULI_AI_LLM_SCOPE } else { "boss_or_vow" }),
+    [int]$AiLlmMaxRpm = $(if ($env:HULI_AI_LLM_MAX_RPM) { [int]$env:HULI_AI_LLM_MAX_RPM } else { 20 })
 )
 
 $ErrorActionPreference = "Stop"
@@ -30,7 +34,11 @@ go build -o $gwBin .
 Pop-Location
 
 Write-Host "[4/4] Starting local full-stack services..."
-$p1 = Start-Process -FilePath $battleBin -ArgumentList "-addr", ":$BattlePort", "-secret", $Secret, "-platform-url", "http://127.0.0.1:$LobbyPort" -PassThru -NoNewWindow
+$battleArgs = @("-addr", ":$BattlePort", "-secret", $Secret, "-platform-url", "http://127.0.0.1:$LobbyPort")
+if (-not [string]::IsNullOrWhiteSpace($AiLlmUrl)) {
+    $battleArgs += @("-ai-llm-url", $AiLlmUrl, "-ai-llm-model", $AiLlmModel, "-ai-llm-scope", $AiLlmScope, "-ai-llm-max-rpm", "$AiLlmMaxRpm")
+}
+$p1 = Start-Process -FilePath $battleBin -ArgumentList $battleArgs -PassThru -NoNewWindow
 $p2 = Start-Process -FilePath $lobbyBin -ArgumentList "-addr", ":$LobbyPort", "-secret", $Secret, "-battle-url", "http://127.0.0.1:$BattlePort", "-battle-ws-url", "ws://127.0.0.1:$GatewayPort", "-data-file", (Join-Path $localDir "lobby_data.json") -PassThru -NoNewWindow
 $p3 = Start-Process -FilePath $gwBin -ArgumentList "-addr", ":$GatewayPort", "-lobby-url", "http://127.0.0.1:$LobbyPort", "-battle-url", "http://127.0.0.1:$BattlePort" -PassThru -NoNewWindow
 
